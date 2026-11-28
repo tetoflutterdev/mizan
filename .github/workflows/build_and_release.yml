@@ -44,7 +44,7 @@ jobs:
           flutter build apk --release
           cp build/app/outputs/flutter-apk/app-release.apk ${REPO_NAME}.apk
 
-      # 3. نشر الويب على GitHub Pages (تلقائياً على tetoflutterdev.github.io/mizan)
+      # 3. نشر الويب على GitHub Pages (تلقائياً على tetoflutterdev.github.io/${REPO_NAME})
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
         with:
