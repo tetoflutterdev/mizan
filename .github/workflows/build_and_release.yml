@@ -44,7 +44,7 @@ jobs:
           flutter build apk --release
           cp build/app/outputs/flutter-apk/app-release.apk ${REPO_NAME}.apk
 
-      # 3. نشر الويب على GitHub Pages (تلقائياً على tetoflutterdev.github.io/${REPO_NAME})
+      # 3. نشر الويب على GitHub Pages (تلقائياً على flutter.tetomohamad.me/${REPO_NAME})
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
         with:
@@ -57,15 +57,19 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           REPO_NAME=${GITHUB_REPOSITORY#*/}
-          OWNER=${GITHUB_REPOSITORY%/*}
           WEB_URL="https://flutter.tetomohamad.me/${REPO_NAME}"
           APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/latest/${REPO_NAME}.apk"
+          SHORT_SHA=${GITHUB_SHA::7}
 
-          # إنشاء أو تحديث Release باسم latest
+          # إنشاء Release لأول مرة أو تحديث الملفات والعنوان لو موجود
           gh release create latest "${REPO_NAME}.apk" "${REPO_NAME}-web.zip" \
-            --title "Latest Build ($GITHUB_SHA)" \
-            --notes "🌐 Web Live: $WEB_URL | 📱 Android APK attached" \
-            --clobber || gh release upload latest "${REPO_NAME}.apk" "${REPO_NAME}-web.zip" --clobber
+            --title "Latest Build ($SHORT_SHA)" \
+            --notes "🌐 Web Live: $WEB_URL | 📱 Android APK attached" || {
+              gh release upload latest "${REPO_NAME}.apk" "${REPO_NAME}-web.zip" --clobber
+              gh release edit latest \
+                --title "Latest Build ($SHORT_SHA)" \
+                --notes "🌐 Web Live: $WEB_URL | 📱 Android APK attached"
+            }
 
           # تحديث وصف الريبو ورابط الموقع في خانة About
           gh repo edit "$GITHUB_REPOSITORY" \
