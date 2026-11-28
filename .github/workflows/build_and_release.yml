@@ -1,0 +1,73 @@
+name: Build Web & APK and Update Repo
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # 1. بناء نسخة الويب بمسار فرعي يطابق اسم الريبو
+      - name: Build Web
+        run: |
+          REPO_NAME=${GITHUB_REPOSITORY#*/}
+          flutter build web --release --base-href "/$REPO_NAME/"
+          cd build/web && zip -r ../../${REPO_NAME}-web.zip .
+
+      # 2. بناء نسخة الأندرويد APK
+      - name: Build APK
+        run: |
+          REPO_NAME=${GITHUB_REPOSITORY#*/}
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk ${REPO_NAME}.apk
+
+      # 3. نشر الويب على GitHub Pages (تلقائياً على tetoflutterdev.github.io/mizan)
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./build/web
+
+      # 4. رفع الـ APK والويب في Releases وتحديث Description الريبو
+      - name: Create Release & Update Repo Description
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          REPO_NAME=${GITHUB_REPOSITORY#*/}
+          OWNER=${GITHUB_REPOSITORY%/*}
+          WEB_URL="https://flutter.tetomohamad.me/${REPO_NAME}"
+          APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/latest/${REPO_NAME}.apk"
+
+          # إنشاء أو تحديث Release باسم latest
+          gh release create latest "${REPO_NAME}.apk" "${REPO_NAME}-web.zip" \
+            --title "Latest Build ($GITHUB_SHA)" \
+            --notes "🌐 Web Live: $WEB_URL | 📱 Android APK attached" \
+            --clobber || gh release upload latest "${REPO_NAME}.apk" "${REPO_NAME}-web.zip" --clobber
+
+          # تحديث وصف الريبو ورابط الموقع في خانة About
+          gh repo edit "$GITHUB_REPOSITORY" \
+            --homepage "$WEB_URL" \
+            --description "🌐 Web: $WEB_URL | 📱 APK: $APK_URL"

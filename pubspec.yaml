@@ -1,0 +1,50 @@
+name: mizanapp
+description: "Mizan is a mobile application that provides users with a comprehensive platform for managing their daily tasks, schedules, and personal goals. It offers a user-friendly interface, customizable features, and seamless integration with various productivity tools to enhance efficiency and organization."
+publish_to: "none"
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  dio: ^5.9.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+
+  fonts:
+    - family: Gulzar
+      fonts:
+        - asset: assets/fonts/Gulzar-Regular.ttf
+
+    - family: Handjet
+      fonts:
+        - asset: assets/fonts/Handjet-VariableFont_ELGR,ELSH,wght.ttf
+
+    - family: Lemonada
+      fonts:
+        - asset: assets/fonts/Lemonada-VariableFont_wght.ttf
+
+    - family: ReadexPro
+      fonts:
+        - asset: assets/fonts/ReadexPro-VariableFont_HEXP,wght.ttf
+
+    - family: ReemKufi
+      fonts:
+        - asset: assets/fonts/ReemKufi-VariableFont_wght.ttf
