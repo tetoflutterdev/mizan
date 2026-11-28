@@ -184,13 +184,13 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text("${(percentage * 100).toInt()}%", style: TextStyle(fontWeight: FontWeight.bold)),
-                  Text("${value.toStringAsFixed(1)}", style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text(value.toStringAsFixed(1), style: TextStyle(fontWeight: FontWeight.bold)),
                 ],
               ),
             ],
           ),
           SizedBox(height: 20),
-          ...items.map((item) => _buildListItem(item)).toList(),
+          ...items.map((item) => _buildListItem(item)),
         ],
       ),
     );
