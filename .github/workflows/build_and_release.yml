@@ -1,76 +1,61 @@
-name: Build Web & APK and Update Repo
+name: Build & Release Multi-Platform
 
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - 'README.md'
+      - 'assets/**'
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build:
+  build-web:
+    name: Build & Deploy Web
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - name: Build & Deploy Web
+        uses: ./.github/actions/build-web
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+  build-apk:
+    name: Build & Release APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build & Release APK
+        uses: ./.github/actions/build-apk
         with:
-          channel: 'stable'
-          cache: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Install dependencies
-        run: flutter pub get
+  build-windows:
+    name: Build Windows Desktop
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-      # 1. بناء نسخة الويب بمسار فرعي يطابق اسم الريبو
-      - name: Build Web
-        run: |
-          REPO_NAME=${GITHUB_REPOSITORY#*/}
-          flutter build web --release --base-href "/$REPO_NAME/"
-          cd build/web && zip -r ../../${REPO_NAME}-web.zip .
-
-      # 2. بناء نسخة الأندرويد APK
-      - name: Build APK
-        run: |
-          REPO_NAME=${GITHUB_REPOSITORY#*/}
-          flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk ${REPO_NAME}.apk
-
-      # 3. نشر الويب على GitHub Pages (flutter.tetomohamad.me/<repo>)
-      - name: Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v4
+      - name: Build Windows Desktop
+        uses: ./.github/actions/build-windows
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./build/web
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      # 4. رفع الـ APK والويب في Releases وتحديث وصف الريبو
-      - name: Create Release & Update Repo Description
-        env:
-          GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
-        run: |
-          REPO_NAME=${GITHUB_REPOSITORY#*/}
-          WEB_URL="https://flutter.tetomohamad.me/${REPO_NAME}"
-          APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/latest/${REPO_NAME}.apk"
-          SHORT_SHA=${GITHUB_SHA::7}
+  build-linux:
+    name: Build Linux Desktop
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-          gh release create latest "${REPO_NAME}.apk" "${REPO_NAME}-web.zip" \
-            --title "Latest Build ($SHORT_SHA)" \
-            --notes "🌐 Web Live: $WEB_URL | 📱 Android APK attached" || {
-              gh release upload latest "${REPO_NAME}.apk" "${REPO_NAME}-web.zip" --clobber
-              gh release edit latest \
-                --title "Latest Build ($SHORT_SHA)" \
-                --notes "🌐 Web Live: $WEB_URL | 📱 Android APK attached"
-            }
-
-          gh repo edit "$GITHUB_REPOSITORY" \
-            --homepage "$WEB_URL" \
-            --description "🌐 Web: $WEB_URL | 📱 APK: $APK_URL" || \
-            echo "⚠️ Skipping repo description update (requires GH_PAT secret)"
+      - name: Build Linux Desktop
+        uses: ./.github/actions/build-linux
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
